@@ -67,36 +67,6 @@ env:
   ALGoRepoSettings: ${{ vars.ALGoRepoSettings }}
 
 jobs:
-  CheckForUpdates:
-    runs-on: [ windows-latest ]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Read settings
-        uses: drnetik/AL-Go/Actions/ReadSettings@main
-        with:
-          shell: powershell
-          get: templateUrl
-
-      - name: Read secrets
-        id: ReadSecrets
-        uses: drnetik/AL-Go/Actions/ReadSecrets@main
-        with:
-          shell: powershell
-          gitHubSecrets: ${{ toJson(secrets) }}
-          getSecrets: 'ghTokenWorkflow'
-
-      - name: Check for updates to AL-Go system files
-        uses: drnetik/AL-Go/Actions/CheckForUpdates@main
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          shell: powershell
-          templateUrl: ${{ env.templateUrl }}
-          token: ${{ fromJson(steps.ReadSecrets.outputs.Secrets).ghTokenWorkflow }}
-          downloadLatest: true
-
   CreateRelease:
     needs: [ ]
     runs-on: [ windows-latest ]
@@ -108,7 +78,7 @@ jobs:
       telemetryScopeJson: ${{ steps.init.outputs.telemetryScopeJson }}
     steps:
       - name: Dump Workflow Information
-        uses: drnetik/AL-Go/Actions/DumpWorkflowInfo@main
+        uses: microsoft/AL-Go-Actions/DumpWorkflowInfo@v9.2
         with:
           shell: powershell
 
@@ -117,26 +87,26 @@ jobs:
 
       - name: Initialize the workflow
         id: init
-        uses: drnetik/AL-Go/Actions/WorkflowInitialize@main
+        uses: microsoft/AL-Go-Actions/WorkflowInitialize@v9.2
         with:
           shell: powershell
 
       - name: Read settings
         id: ReadSettings
-        uses: drnetik/AL-Go/Actions/ReadSettings@main
+        uses: microsoft/AL-Go-Actions/ReadSettings@v9.2
         with:
           shell: powershell
-          get: repoName,type,powerPlatformSolutionFolder
+          get: templateUrl,repoName,type,powerPlatformSolutionFolder
 
       - name: Validate Workflow Input
         if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: drnetik/AL-Go/Actions/ValidateWorkflowInput@main
+        uses: microsoft/AL-Go-Actions/ValidateWorkflowInput@v9.2
         with:
           shell: powershell
 
       - name: Read secrets
         id: ReadSecrets
-        uses: drnetik/AL-Go/Actions/ReadSecrets@main
+        uses: microsoft/AL-Go-Actions/ReadSecrets@v9.2
         with:
           shell: powershell
           gitHubSecrets: ${{ toJson(secrets) }}
@@ -145,12 +115,22 @@ jobs:
 
       - name: Determine Projects
         id: determineProjects
-        uses: drnetik/AL-Go/Actions/DetermineProjectsToBuild@main
+        uses: microsoft/AL-Go-Actions/DetermineProjectsToBuild@v9.2
         with:
           shell: powershell
 
+      - name: Check for updates to AL-Go system files
+        uses: microsoft/AL-Go-Actions/CheckForUpdates@v9.2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          shell: powershell
+          templateUrl: ${{ env.templateUrl }}
+          token: ${{ fromJson(steps.ReadSecrets.outputs.Secrets).ghTokenWorkflow }}
+          downloadLatest: true
+
       - name: Determine artifacts for release
-        uses: drnetik/AL-Go/Actions/DetermineArtifactsForRelease@main
+        uses: microsoft/AL-Go-Actions/DetermineArtifactsForRelease@v9.2
         id: determineArtifactsForRelease
         with:
           shell: powershell
@@ -161,7 +141,7 @@ jobs:
 
       - name: Prepare release notes
         id: createreleasenotes
-        uses: drnetik/AL-Go/Actions/CreateReleaseNotes@main
+        uses: microsoft/AL-Go-Actions/CreateReleaseNotes@v9.2
         with:
           shell: powershell
           buildVersion: ${{ github.event.inputs.buildVersion }}
@@ -210,13 +190,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Read settings
-        uses: drnetik/AL-Go/Actions/ReadSettings@main
+        uses: microsoft/AL-Go-Actions/ReadSettings@v9.2
         with:
           shell: powershell
 
       - name: Read secrets
         id: ReadSecrets
-        uses: drnetik/AL-Go/Actions/ReadSecrets@main
+        uses: microsoft/AL-Go-Actions/ReadSecrets@v9.2
         with:
           shell: powershell
           gitHubSecrets: ${{ toJson(secrets) }}
@@ -260,7 +240,7 @@ jobs:
             });
 
       - name: Deliver to NuGet
-        uses: drnetik/AL-Go/Actions/Deliver@main
+        uses: microsoft/AL-Go-Actions/Deliver@v9.2
         if: ${{ matrix.atype == 'Apps' && fromJson(steps.ReadSecrets.outputs.Secrets).nuGetContext != '' }}
         env:
           Secrets: '${{ steps.ReadSecrets.outputs.Secrets }}'
@@ -273,7 +253,7 @@ jobs:
           atypes: 'Apps,TestApps'
 
       - name: Deliver to Storage
-        uses: drnetik/AL-Go/Actions/Deliver@main
+        uses: microsoft/AL-Go-Actions/Deliver@v9.2
         if: ${{ matrix.atype == 'Apps' && fromJson(steps.ReadSecrets.outputs.Secrets).storageContext != '' }}
         env:
           Secrets: '${{ steps.ReadSecrets.outputs.Secrets }}'
@@ -317,13 +297,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Read settings
-        uses: drnetik/AL-Go/Actions/ReadSettings@main
+        uses: microsoft/AL-Go-Actions/ReadSettings@v9.2
         with:
           shell: powershell
 
       - name: Read secrets
         id: ReadSecrets
-        uses: drnetik/AL-Go/Actions/ReadSecrets@main
+        uses: microsoft/AL-Go-Actions/ReadSecrets@v9.2
         with:
           shell: powershell
           gitHubSecrets: ${{ toJson(secrets) }}
@@ -331,7 +311,7 @@ jobs:
           useGhTokenWorkflowForPush: '${{ github.event.inputs.useGhTokenWorkflow }}'
 
       - name: Update Version Number
-        uses: drnetik/AL-Go/Actions/IncrementVersionNumber@main
+        uses: microsoft/AL-Go-Actions/IncrementVersionNumber@v9.2
         with:
           shell: powershell
           token: ${{ steps.ReadSecrets.outputs.TokenForPush }}
@@ -340,7 +320,7 @@ jobs:
           directCommit: ${{ github.event.inputs.directCommit }}
 
   PostProcess:
-    needs: [ CheckForUpdates, CreateRelease, UploadArtifacts, CreateReleaseBranch, UpdateVersionNumber ]
+    needs: [ CreateRelease, UploadArtifacts, CreateReleaseBranch, UpdateVersionNumber ]
     if: always()
     runs-on: [ windows-latest ]
     steps:
@@ -349,7 +329,7 @@ jobs:
 
       - name: Finalize the workflow
         id: PostProcess
-        uses: drnetik/AL-Go/Actions/WorkflowPostProcess@main
+        uses: microsoft/AL-Go-Actions/WorkflowPostProcess@v9.2
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
