@@ -8,7 +8,7 @@ parameters:
   - name: version
     type: string
   # Names of ADO environments, <Business Central environment>-<customer>
-  - name: acceptanceEnvironment
+  - name: uatEnvironment
     type: string
   # Without it the flow ends after acceptance
   - name: productionEnvironment
@@ -44,7 +44,7 @@ variables:
     value: ${{ parameters.version }}
 
 stages:
-  - ${{ each target in split(format('Acceptance={0},Production={1}', parameters.acceptanceEnvironment, parameters.productionEnvironment), ',') }}:
+  - ${{ each target in split(format('Acceptance={0},Production={1}', parameters.uatEnvironment, parameters.productionEnvironment), ',') }}:
       - ${{ if ne(split(target, '=')[1], '') }}:
           - stage: ${{ split(target, '=')[0] }}
             displayName: ${{ split(target, '=')[1] }}
