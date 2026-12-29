@@ -44,6 +44,41 @@ variables:
     value: ${{ parameters.version }}
 
 stages:
+  # Before the first approval, and once per run: production gets the very
+  # files that were accepted
+  - stage: Fetch
+    displayName: Fetch release
+    pool:
+      vmImage: ubuntu-latest
+    jobs:
+      - job: Fetch
+        displayName: Fetch release ${{ parameters.version }}
+        steps:
+          - checkout: none
+          - task: DownloadGitHubRelease@0
+            displayName: Download from GitHub
+            inputs:
+              connection: ${{ parameters.githubConnection }}
+              userRepository: ${{ variables['Build.Repository.Name'] }}
+              defaultVersionType: specificTag
+              version: ${{ parameters.version }}
+              itemPattern: '**/*.zip'
+              downloadPath: $(Agent.TempDirectory)/release
+          - pwsh: |
+              $dir = "$env:AGENT_TEMPDIRECTORY/release"
+              $zips = @(Get-ChildItem $dir -Filter *.zip -Recurse)
+              if (-not $zips) { throw 'The release holds no zip files.' }
+              $other = @($zips | Where-Object {
+                  $_.Name -notlike "*-main-*-$env:RELEASE_VERSION.*.zip" })
+              if ($other) {
+                throw "Not version $env:RELEASE_VERSION of main: $($other.Name)"
+              }
+              $dst = New-Item -ItemType Directory "$dir-flat"
+              $zips | Copy-Item -Destination $dst
+            displayName: Check release
+          - publish: $(Agent.TempDirectory)/release-flat
+            artifact: release
+
   - ${{ each target in split(format('Acceptance={0},Production={1}', parameters.uatEnvironment, parameters.productionEnvironment), ',') }}:
       - ${{ if ne(split(target, '=')[1], '') }}:
           - stage: ${{ split(target, '=')[0] }}
@@ -55,42 +90,10 @@ stages:
               # Never without a successful acceptance deployment
               condition: succeeded('Acceptance')
             ${{ else }}:
-              dependsOn: []
+              dependsOn: Fetch
             jobs:
-              # Once per run: production gets the very files that were accepted
-              - ${{ if eq(split(target, '=')[0], 'Acceptance') }}:
-                  - job: Fetch
-                    displayName: Fetch release ${{ parameters.version }}
-                    steps:
-                      - checkout: none
-                      - task: DownloadGitHubRelease@0
-                        displayName: Download from GitHub
-                        inputs:
-                          connection: ${{ parameters.githubConnection }}
-                          userRepository: ${{ variables['Build.Repository.Name'] }}
-                          defaultVersionType: specificTag
-                          version: ${{ parameters.version }}
-                          itemPattern: '**/*.zip'
-                          downloadPath: $(Agent.TempDirectory)/release
-                      - pwsh: |
-                          $dir = "$env:AGENT_TEMPDIRECTORY/release"
-                          $zips = @(Get-ChildItem $dir -Filter *.zip -Recurse)
-                          if (-not $zips) { throw 'The release holds no zip files.' }
-                          $other = @($zips | Where-Object {
-                              $_.Name -notlike "*-main-*-$env:RELEASE_VERSION.*.zip" })
-                          if ($other) {
-                            throw "Not version $env:RELEASE_VERSION of main: $($other.Name)"
-                          }
-                          $dst = New-Item -ItemType Directory "$dir-flat"
-                          $zips | Copy-Item -Destination $dst
-                        displayName: Check release
-                      - publish: $(Agent.TempDirectory)/release-flat
-                        artifact: release
-
               - deployment: Deploy
                 displayName: Deploy ${{ parameters.version }} to ${{ split(target, '=')[1] }}
-                ${{ if eq(split(target, '=')[0], 'Acceptance') }}:
-                  dependsOn: Fetch
                 environment: ${{ split(target, '=')[1] }}
                 strategy:
                   runOnce:
