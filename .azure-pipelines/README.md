@@ -78,8 +78,8 @@ extends:
   template: /.azure-pipelines/two-step-release.yml # from the repository root
   parameters:
     version: ${{ parameters.version }}
-    acceptance: UAT-CONTOSO
-    production: PROD-CONTOSO
+    acceptanceEnvironment: UAT-CONTOSO
+    productionEnvironment: PROD-CONTOSO
     githubConnection: <service connection>
     tenantId: <customer's Microsoft Entra tenant ID>
     projects:
@@ -89,8 +89,8 @@ extends:
 | Parameter | Default | Meaning |
 |---|---|---|
 | `version` | | Tag of the GitHub release |
-| `acceptance` | | ADO environment of the first step |
-| `production` | none | ADO environment of the second step; without it the flow ends after acceptance |
+| `acceptanceEnvironment` | | Name of the ADO environment of the first step |
+| `productionEnvironment` | none | Name of the ADO environment of the second step; without it the flow ends after acceptance |
 | `githubConnection` | | Service connection that reads the release |
 | `tenantId` | | Customer's tenant |
 | `variableGroup` | `bc-deploy` | Variable group with `AuthContext` |
