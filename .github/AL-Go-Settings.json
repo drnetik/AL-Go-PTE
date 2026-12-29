@@ -1,5 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/AL-Go-Actions/v10.1/.Modules/settings.schema.json",
   "type": "PTE",
-  "templateUrl": "https://github.com/microsoft/AL-Go-PTE@main"
+  "templateUrl": "https://github.com/microsoft/AL-Go-PTE@main",
+  "customALGoFiles": {
+    "filesToInclude": [
+      { "sourceFolder": ".azure-pipelines", "filter": "two-step-release.yml" },
+      { "sourceFolder": ".azure-pipelines", "filter": "Deploy-Release.ps1" },
+      { "sourceFolder": ".azure-pipelines", "filter": "README.md" }
+    ]
+  }
 }
