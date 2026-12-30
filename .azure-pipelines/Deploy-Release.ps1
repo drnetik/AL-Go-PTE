@@ -205,7 +205,8 @@ function Get-InstallOrder([hashtable] $Apps) {
 
 function Wait-Operation($App, $Operation) {
     $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
-    while ($Operation.status -in 'scheduled', 'running') {
+    $final = 'succeeded', 'failed', 'canceled', 'skipped'
+    while ($Operation.status -notin $final) {
         if ((Get-Date) -gt $deadline) {
             throw "$($App.Name): still $($Operation.status) after " +
                 "$TimeoutMinutes minutes. Business Central continues on its own."
@@ -217,7 +218,7 @@ function Wait-Operation($App, $Operation) {
     }
     if ($Operation.status -ne 'succeeded') {
         throw "$($App.Name) $($App.Version): $($Operation.status). " +
-            $Operation.errorMessage
+            $Operation.PSObject.Properties['errorMessage']?.Value
     }
 }
 
@@ -248,8 +249,9 @@ $apps = @(Get-InstallOrder (Read-ReleaseApps))
 $status = (Get-Admin '').status
 if ($status -ne 'Active') { throw "Environment $Environment is '$status'." }
 $installed = @{}
+# The API returns id, its documentation says appId
 foreach ($app in (Get-Admin '/apps').value) {
-    $installed[$app.appId] = [version] $app.version
+    $installed[$app.id] = [version] $app.version
 }
 
 foreach ($app in $apps) {
